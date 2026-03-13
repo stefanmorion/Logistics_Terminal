@@ -21,7 +21,13 @@ decider(1, Shipments) ->
     printAll(Shipments),
     menu(Shipments);
 decider(2, Shipments) ->
-    io:format("Option 2: TBD.~n"),
+    io:format("Enter destination: ~n"),
+    Destination = string:trim(io:get_line("Selection> ")),
+    FilteredList = filter_by_dest(Shipments, Destination),
+    case FilteredList of
+        [] -> io:format("Error: No shipments found for ~s~n", [Destination]);
+        _ -> printAll(FilteredList)
+    end,
     menu(Shipments);
 decider(3, Shipments) ->
     Delivered = total_delivered(Shipments),
@@ -33,13 +39,14 @@ decider(3, Shipments) ->
         end,
     menu(Shipments);
 decider(4, Shipments) ->
-    io:format("Option 4: TBD.~n"),
-    menu(Shipments);
+    NewShipments = dispatch_all(Shipments),
+    io:format("Action: All pending shipments moved to 'in_transit'.~n"),
+    menu(NewShipments);
 decider(5, _) ->
     io:format("Action: Leaving the app.~n"),
     ok;
 decider(_, Shipments) ->
-    io:format("Los unet izbor.~n"),
+    io:format("Bad choice, try again.~n"),
     menu(Shipments).
 parse_int(Str) ->
     try list_to_integer(Str) of
@@ -50,7 +57,7 @@ parse_int(Str) ->
 seeder() ->
     [
         #shipment{id=1, weight=50, destination=belgrade, status=pending},
-        #shipment{id=2, weight=-10, destination=novi_sad, status=pending},
+        #shipment{id=2, weight=10, destination=belgrade, status=pending},
         #shipment{id=3, weight=4, destination=moscow, status=in_transit},
         #shipment{id=4, weight=22, destination=subotica, status=delivered},
         #shipment{id=5, weight=17, destination=kragujevac, status=in_transit},
@@ -62,7 +69,7 @@ seeder() ->
     ].
 print_shipment(#shipment{id=Id, weight=Weight, destination=Destination, status=Status}) ->
     io:format("ID: ~p | Weight: ~p | Destination: ~p | Status: ~p~n", [Id,Weight,Destination,Status]).
-printAll([]) -> [];
+printAll([]) -> ok;
 printAll([H|T]) ->
     print_shipment(H),
     printAll(T).
@@ -84,3 +91,9 @@ total_delivered(Shipments) ->
     (_, Acc) -> 
         Acc
     end, 0, Shipments).
+dispatch_all(Shipments) ->
+    lists:map(fun(#shipment{id=Id, weight=Weight, destination=Destination, status=pending}) -> #shipment{id=Id, weight=Weight, destination=Destination,status=in_transit};
+    (A) -> A end, Shipments).
+filter_by_dest(Shipments, Destination) ->
+    lists:filter(fun(#shipment{destination=DestinationCheck}) ->
+                   atom_to_list(DestinationCheck) =:= Destination end, Shipments).
