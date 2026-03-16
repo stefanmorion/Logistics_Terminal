@@ -12,42 +12,23 @@ menu(Shipments) ->
     Stripped = string:trim(Input),
     case parse_int(Stripped) of
         {ok, Option} ->
-            decider(Option, Shipments);
+            handle_option(Option, Shipments);
         error ->
             io:format("Error: Please enter a number. ~n"),
             menu(Shipments)
     end.
-decider(1, Shipments) ->
-    printAll(Shipments),
-    menu(Shipments);
-decider(2, Shipments) ->
-    io:format("Enter destination: ~n"),
-    Destination = string:trim(io:get_line("Selection> ")),
-    FilteredList = filter_by_dest(Shipments, Destination),
-    case FilteredList of
-        [] -> io:format("Error: No shipments found for ~s~n", [Destination]);
-        _ -> printAll(FilteredList)
-    end,
-    menu(Shipments);
-decider(3, Shipments) ->
-    Delivered = total_delivered(Shipments),
-    case calculate_stats(Shipments) of
-        {ok,Result} ->
-            io:format("Stats: Total pending weight: ~pkg | Total delivered: ~p~n", [Result, Delivered]);
-        error ->
-            io:format("Error: Some Weight is negative! Use option 1 to find it.~n")
-        end,
-    menu(Shipments);
-decider(4, Shipments) ->
-    NewShipments = dispatch_all(Shipments),
-    io:format("Action: All pending shipments moved to 'in_transit'.~n"),
-    menu(NewShipments);
-decider(5, _) ->
-    io:format("Action: Leaving the app.~n"),
-    ok;
-decider(_, Shipments) ->
-    io:format("Bad choice, try again.~n"),
-    menu(Shipments).
+handle_option(1, Shipments) ->
+    view_all(Shipments);
+handle_option(2, Shipments) ->
+    filter_shipments(Shipments);
+handle_option(3, Shipments) ->
+    show_stats(Shipments);
+handle_option(4, Shipments) ->
+    dispatch_shipments(Shipments);
+handle_option(5, _) ->
+    exit_app();
+handle_option(_, Shipments) ->
+    handle_bad_option(Shipments).
 parse_int(Str) ->
     try list_to_integer(Str) of
         Int -> {ok, Int}
@@ -69,6 +50,37 @@ seeder() ->
     ].
 print_shipment(#shipment{id=Id, weight=Weight, destination=Destination, status=Status}) ->
     io:format("ID: ~p | Weight: ~p | Destination: ~p | Status: ~p~n", [Id,Weight,Destination,Status]).
+view_all(Shipments) ->
+    printAll(Shipments),
+    menu(Shipments).
+filter_shipments(Shipments) ->
+    io:format("Enter destination: ~n"),
+    Destination = string:trim(io:get_line("Selection> ")),
+    FilteredList = filter_by_dest(Shipments, Destination),
+    case FilteredList of
+        [] -> io:format("Error: No shipments found for ~s~n", [Destination]);
+        _ -> printAll(FilteredList)
+    end,
+    menu(Shipments).
+show_stats(Shipments) ->
+    Delivered = total_delivered(Shipments),
+    case calculate_stats(Shipments) of
+        {ok,Result} ->
+            io:format("Stats: Total pending weight: ~pkg | Total delivered: ~p~n", [Result, Delivered]);
+        error ->
+            io:format("Error: Some Weight is negative! Use option 1 to find it.~n")
+        end,
+    menu(Shipments).
+dispatch_shipments(Shipments) ->
+    NewShipments = dispatch_all(Shipments),
+    io:format("Action: All pending shipments moved to 'in_transit'.~n"),
+    menu(NewShipments).
+exit_app() ->
+    io:format("Action: Leaving the app.~n"),
+    ok.
+handle_bad_option(Shipments) ->
+    io:format("Bad option, use one of the numbers [1,2,3,4,5].~n"),
+    menu(Shipments).
 printAll([]) -> ok;
 printAll([H|T]) ->
     print_shipment(H),
