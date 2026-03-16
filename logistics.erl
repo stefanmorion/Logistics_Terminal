@@ -51,7 +51,7 @@ seeder() ->
 print_shipment(#shipment{id=Id, weight=Weight, destination=Destination, status=Status}) ->
     io:format("ID: ~p | Weight: ~p | Destination: ~p | Status: ~p~n", [Id,Weight,Destination,Status]).
 view_all(Shipments) ->
-    printAll(Shipments),
+    print_all(Shipments),
     menu(Shipments).
 filter_shipments(Shipments) ->
     io:format("Enter destination: ~n"),
@@ -59,7 +59,7 @@ filter_shipments(Shipments) ->
     FilteredList = filter_by_dest(Shipments, Destination),
     case FilteredList of
         [] -> io:format("Error: No shipments found for ~s~n", [Destination]);
-        _ -> printAll(FilteredList)
+        _ -> print_all(FilteredList)
     end,
     menu(Shipments).
 show_stats(Shipments) ->
@@ -81,10 +81,10 @@ exit_app() ->
 handle_bad_option(Shipments) ->
     io:format("Bad option, use one of the numbers [1,2,3,4,5].~n"),
     menu(Shipments).
-printAll([]) -> ok;
-printAll([H|T]) ->
+print_all([]) -> ok;
+print_all([H|T]) ->
     print_shipment(H),
-    printAll(T).
+    print_all(T).
 calculate_stats(Shipments) ->
     try lists:foldl(fun(#shipment{weight=Weight, status=pending}, Acc) when Weight > 0 -> Weight + Acc;
     (#shipment{weight=Weight}, _Acc) when Weight =< 0 -> 
@@ -104,8 +104,8 @@ total_delivered(Shipments) ->
         Acc
     end, 0, Shipments).
 dispatch_all(Shipments) ->
-    lists:map(fun(#shipment{id=Id, weight=Weight, destination=Destination, status=pending}) -> #shipment{id=Id, weight=Weight, destination=Destination,status=in_transit};
+    lists:map(fun(#shipment{status=pending} = Shipment) -> Shipment#shipment{status=in_transit};
     (A) -> A end, Shipments).
 filter_by_dest(Shipments, Destination) ->
     lists:filter(fun(#shipment{destination=DestinationCheck}) ->
-                   atom_to_list(DestinationCheck) =:= Destination end, Shipments).
+                   DestinationCheck =:= list_to_atom(Destination) end, Shipments).
